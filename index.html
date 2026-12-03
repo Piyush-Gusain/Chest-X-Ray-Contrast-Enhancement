@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chest X-Ray Contrast Enhancement | CLAHE + Histogram Matching</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c1520;--bg2:#122030;--card:#172737;--line:#274058;--tx:#e8eff5;--mu:#9bb0c2;--ac:#ffb454;--ac2:#5ec8e5;--ok:#6fd6a0;--r:16px}
+:root[data-theme=light]{--bg:#f3f7fa;--bg2:#e5edf3;--card:#fff;--line:#cfdbe5;--tx:#12202d;--mu:#55697a;--ac:#c26a00;--ac2:#0b7a95;--ok:#168556}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{font:16px/1.65 'IBM Plex Sans',system-ui,sans-serif;background:var(--bg);color:var(--tx);overflow-x:hidden}
+h1,h2,h3{font-family:'Sora',system-ui,sans-serif;line-height:1.2}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.wrap{max-width:1180px;margin:auto;padding:0 20px}
+section{padding:84px 0}
+h2{font-size:clamp(1.6rem,3.5vw,2.3rem);margin-bottom:10px;letter-spacing:-.01em}
+.lead{color:var(--mu);max-width:62ch;margin-bottom:34px}
+.alt{background:var(--bg2)}
+/* nav */
+nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px;gap:12px}
+#prog{position:absolute;left:0;top:0;height:3px;width:0;background:linear-gradient(90deg,var(--ac2),var(--ac))}
+.brand{font:800 1.05rem 'Sora';text-decoration:none;color:var(--tx);display:flex;align-items:center;gap:9px}
+.brand i{width:12px;height:12px;border-radius:50%;background:var(--ac);box-shadow:0 0 14px var(--ac)}
+.links{display:flex;gap:2px}
+.links a{text-decoration:none;color:var(--mu);font-size:.9rem;padding:7px 12px;border-radius:9px}
+.links a:hover,.links a.act{color:var(--ac);background:var(--bg2)}
+.btn{font:600 .92rem 'IBM Plex Sans',sans-serif;border:1px solid var(--line);background:var(--card);color:var(--tx);padding:10px 18px;border-radius:11px;cursor:pointer;text-decoration:none;display:inline-block;transition:.15s}
+.btn:hover{border-color:var(--ac);transform:translateY(-1px)}
+.btn.p{background:var(--ac);color:#1c1200;border-color:var(--ac)}
+.sm{padding:7px 12px;font-size:.85rem}
+#menu{display:none}
+/* hero */
+.hero{padding:64px 0 70px;background:radial-gradient(800px 420px at 90% -10%,color-mix(in srgb,var(--ac2) 22%,transparent),transparent),radial-gradient(600px 300px at 0 100%,color-mix(in srgb,var(--ac) 12%,transparent),transparent)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:48px;align-items:center}
+.hero h1{font-size:clamp(2.1rem,5vw,3.6rem);font-weight:800;letter-spacing:-.025em;margin-bottom:18px}
+.hero h1 em{font-style:normal;color:var(--ac)}
+.hero p{color:var(--mu);max-width:50ch;margin-bottom:24px;font-size:1.05rem}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:26px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:10px 16px;min-width:118px}
+.chip b{display:block;font:800 1.35rem 'Sora';color:var(--ok)}
+.chip span{font-size:.8rem;color:var(--mu)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.viewer{background:#04070a;border:1px solid var(--line);border-radius:20px;padding:12px;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{flex:1;font:600 .8rem 'IBM Plex Sans';padding:8px 6px;border-radius:9px;border:1px solid #1e3347;background:#0b141d;color:#9bb0c2;cursor:pointer}
+.tabs button.on{background:var(--ac);color:#1c1200;border-color:var(--ac)}
+.cmp{position:relative;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#000;user-select:none;touch-action:pan-y}
+.cmp canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.cmp .bar{position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--ac);pointer-events:none}
+.cmp .bar::after{content:'';position:absolute;top:50%;left:-10px;width:22px;height:22px;border-radius:50%;background:var(--ac);transform:translateY(-50%);box-shadow:0 0 0 5px rgba(255,180,84,.3)}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.cap{display:flex;justify-content:space-between;color:#9bb0c2;font-size:.8rem;padding:9px 4px 0}
+/* generic */
+.grid{display:grid;gap:18px}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;transition:border-color .2s}
+.card:hover{border-color:var(--ac2)}
+.card h3{font-size:1.05rem;margin-bottom:8px}
+.card p{color:var(--mu);font-size:.95rem}
+.big{font:800 1.9rem 'Sora';color:var(--ac);margin-bottom:6px}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:26px 0 18px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 16px;counter-increment:s}
+.steps{counter-reset:s}
+.step::before{content:counter(s);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ac);color:#1c1200;font:700 .85rem 'Sora';margin-bottom:10px}
+.step h3{font-size:.95rem;margin-bottom:4px}.step p{font-size:.86rem;color:var(--mu)}
+/* lab */
+.lab{display:grid;grid-template-columns:310px minmax(0,1fr);gap:22px;align-items:start}
+.panel{position:sticky;top:78px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;cursor:pointer;color:var(--mu);font-size:.9rem;margin-bottom:12px;transition:.15s}
+.drop:hover,.drop.on{border-color:var(--ac);color:var(--tx)}
+.drop b{display:block;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctl{margin:14px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.88rem;margin-bottom:6px}
+.ctl output{color:var(--ac);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.pre{display:flex;gap:6px;margin:6px 0 14px}
+.pre button{flex:1}
+.res{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.res.best{border-color:var(--ac)}
+.res h3{font-size:.95rem;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+.res h3 button{font:600 .75rem 'IBM Plex Sans';background:none;border:1px solid var(--line);color:var(--mu);border-radius:7px;padding:3px 9px;cursor:pointer}
+.res h3 button:hover{color:var(--ac);border-color:var(--ac)}
+canvas.im{width:100%;aspect-ratio:1;object-fit:contain;background:#000;border-radius:9px;display:block;cursor:zoom-in}
+canvas.hi{width:100%;height:64px;margin-top:8px;border-radius:7px;background:var(--bg2);display:block}
+.tbl{overflow-x:auto;margin-top:18px;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:.92rem;min-width:480px}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line)}
+th{background:var(--bg2);font:600 .85rem 'Sora'}
+tr:last-child td{border:0}.up{color:var(--ok);font-weight:600}
+pre{background:#060a0e;color:#cfe3f0;border:1px solid var(--line);border-radius:14px;padding:16px;overflow:auto;font-size:.82rem;line-height:1.55}
+details{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:15px 18px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:600}
+details p{color:var(--mu);margin-top:8px;font-size:.95rem}
+footer{border-top:1px solid var(--line);padding:28px 0;color:var(--mu);font-size:.88rem;text-align:center}
+dialog{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px;margin:auto}
+dialog::backdrop{background:rgba(0,0,0,.8)}
+#dc{width:min(86vw,80vh);height:auto;display:block;border-radius:8px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--ac);color:#1c1200;font-weight:600;padding:10px 18px;border-radius:11px;transition:.3s;z-index:99}
+#toast.show{transform:translateX(-50%)}
+@media(max-width:960px){.hero .wrap,.lab{grid-template-columns:1fr}.panel{position:static}.steps{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr 1fr}}
+@media(max-width:680px){section{padding:56px 0}.hero{padding:40px 0 50px}#menu{display:inline-block}.links{display:none;position:absolute;top:62px;left:0;right:0;flex-direction:column;background:var(--bg);border-bottom:1px solid var(--line);padding:10px}.links.open{display:flex}.g2,.g3,.steps{grid-template-columns:1fr}.chip{flex:1;min-width:100px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<nav><div id="prog"></div><div class="wrap">
+  <a class="brand" href="#top"><i></i>X-Ray Enhancer</a>
+  <div class="links" id="links"><a href="#method">Method</a><a href="#lab">Live lab</a><a href="#metrics">Metrics</a><a href="#faq">FAQ</a></div>
+  <div class="row" style="gap:6px"><button class="btn sm" id="theme">Theme</button><button class="btn sm" id="menu">Menu</button></div>
+</div></nav>
+
+<header class="hero" id="top"><div class="wrap">
+  <div>
+    <h1>Make faint chest X-rays <em>readable</em> again</h1>
+    <p>Contrast enhancement with CLAHE and histogram matching. Drag the slider to see the difference, or load your own X-ray. Everything runs in your browser.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row"><button class="btn p" id="heroUp">Upload your X-ray</button><a class="btn" href="#lab">Open the live lab</a></div>
+  </div>
+  <div class="viewer">
+    <div class="tabs" id="tabs"><button data-m="both" class="on">HM + CLAHE</button><button data-m="cl">CLAHE</button><button data-m="hm">Histogram matching</button></div>
+    <div class="cmp"><canvas id="cA"></canvas><canvas id="cB" style="clip-path:inset(0 0 0 50%)"></canvas><div class="bar"></div><input type="range" min="0" max="100" value="50" aria-label="Drag to compare original and enhanced"></div>
+    <div class="cap"><span>Original</span><span id="capR">Enhanced</span></div>
+  </div>
+</div></header>
+
+<section id="method"><div class="wrap">
+  <h2>How the enhancement works</h2>
+  <p class="lead">Low-contrast radiographs squeeze most pixels into a narrow gray range. Spreading that range out brings lungs, vessels and edges into view.</p>
+  <div class="grid g3">
+    <div class="card"><div class="big">CLAHE</div><h3>Local contrast</h3><p>Equalizes small tiles separately and clips the histogram, so dark lung regions gain detail without blowing up noise.</p></div>
+    <div class="card"><div class="big">HM</div><h3>Histogram matching</h3><p>Reshapes the image histogram to follow a well-exposed reference X-ray for consistent brightness.</p></div>
+    <div class="card"><div class="big">HM + CLAHE</div><h3>Proposed pipeline</h3><p>Match first for global tone, then CLAHE for local detail.</p></div>
+  </div>
+  <div class="steps">
+    <div class="step"><h3>Load</h3><p>Convert to 8-bit grayscale.</p></div>
+    <div class="step"><h3>Match</h3><p>Map the image CDF onto the reference CDF.</p></div>
+    <div class="step"><h3>Tile</h3><p>Split into an N × N grid, one histogram each.</p></div>
+    <div class="step"><h3>Clip</h3><p>Cut tall bins, spread the excess evenly.</p></div>
+    <div class="step"><h3>Blend</h3><p>Interpolate neighbouring tiles to avoid seams.</p></div>
+  </div>
+</div></section>
+
+<section id="lab" class="alt"><div class="wrap">
+  <h2>Live enhancement lab</h2>
+  <p class="lead">Change the settings and all four outputs update instantly. Tap any image to zoom.</p>
+  <div class="lab">
+    <aside class="card panel">
+      <div class="drop" id="drop" tabindex="0" role="button"><b>Drop X-ray or click to upload</b>JPG or PNG</div>
+      <input type="file" id="file" accept="image/*" hidden>
+      <div class="drop" id="dropRef" tabindex="0" role="button"><b>Reference image (optional)</b>Used for histogram matching</div>
+      <input type="file" id="fileRef" accept="image/*" hidden>
+      <div class="pre"><button class="btn sm" data-c="1.5" data-t="4">Gentle</button><button class="btn sm" data-c="3" data-t="8">Balanced</button><button class="btn sm" data-c="6" data-t="12">Strong</button></div>
+      <div class="ctl"><label for="clip">Clip limit <output id="clipO">3.0</output></label><input type="range" id="clip" min="1" max="10" step="0.5" value="3"></div>
+      <div class="ctl"><label for="tiles">Tile grid <output id="tilesO">8 × 8</output></label><input type="range" id="tiles" min="2" max="16" value="8"></div>
+      <div class="row"><button class="btn sm" id="demo" style="flex:1">New demo X-ray</button><button class="btn sm" id="reset" style="flex:1">Reset</button></div>
+    </aside>
+    <div><div class="grid g2" id="resGrid"></div><div class="tbl"><table id="mtab"></table></div></div>
+  </div>
+</div></section>
+
+<section id="metrics"><div class="wrap">
+  <h2>Reading the numbers</h2>
+  <p class="lead">The lab table scores every output so you can compare methods objectively. Green means an improvement over the original.</p>
+  <div class="grid g3">
+    <div class="card"><h3>Contrast (std. deviation)</h3><p>Spread of gray levels. Higher usually means more visible structures.</p></div>
+    <div class="card"><h3>Entropy</h3><p>Information in bits per pixel. A rise suggests more detail.</p></div>
+    <div class="card"><h3>Mean brightness</h3><p>Checks that enhancement does not shift exposure too far.</p></div>
+  </div>
+  <p class="lead" style="margin:28px 0 12px">Core of the CLAHE step, as used in this page:</p>
+<pre>const limit = Math.max(1, clip * n / 256);
+let excess = 0;
+for (let i = 0; i &lt; 256; i++) if (h[i] &gt; limit) { excess += h[i] - limit; h[i] = limit; }
+const add = excess / 256, lut = new Uint8Array(256);
+let cdf = 0;
+for (let i = 0; i &lt; 256; i++) { cdf += h[i] + add; lut[i] = Math.round(255 * cdf / n); }</pre>
+</div></section>
+
+<section id="faq" class="alt"><div class="wrap">
+  <h2>Questions</h2><div style="height:14px"></div>
+  <details><summary>Why not plain histogram equalization?</summary><p>Global equalization treats the whole image the same, so flat noisy areas get over-amplified. CLAHE limits that with clipping and works tile by tile.</p></details>
+  <details><summary>What reference image should I use?</summary><p>A well-exposed chest X-ray with clear lung fields. If you skip the upload, a built-in synthetic reference is used.</p></details>
+  <details><summary>How do I run this project?</summary><p>Save the file as index.html, right-click it in VS Code and choose Open with Live Server. Double-clicking also works.</p></details>
+  <details><summary>Can this be used for diagnosis?</summary><p>No. This is an academic demonstration of image processing techniques.</p></details>
+</div></section>
+<footer><div class="wrap">Built with HTML, CSS and JavaScript. For education only, not a medical device.</div></footer>
+<dialog id="dlg"><canvas id="dc"></canvas></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s),SZ=384;
+let src=null,ref=null,out={},method='both';
+const names={hm:'Histogram matching',cl:'CLAHE',both:'HM + CLAHE'};
+
+/* synthetic X-ray */
+function synth(low,seed){
+  const c=document.createElement('canvas');c.width=c.height=SZ;const x=c.getContext('2d'),s=SZ/512,r=a=>a*s;
+  let k=seed||1;const rnd=()=>(k=(k*16807)%2147483647)/2147483647;
+  x.fillStyle='#101010';x.fillRect(0,0,SZ,SZ);
+  let g=x.createRadialGradient(r(256),r(280),r(40),r(256),r(280),r(260));g.addColorStop(0,'#9a9a9a');g.addColorStop(1,'#4a4a4a');
+  x.fillStyle=g;x.beginPath();x.ellipse(r(256),r(290),r(215),r(235),0,0,7);x.fill();
+  x.filter='blur('+r(7)+'px)';
+  for(const sx of[-1,1]){let lg=x.createRadialGradient(r(256+sx*105),r(250),r(10),r(256+sx*105),r(250),r(130));
+    lg.addColorStop(0,'#161616');lg.addColorStop(1,'#3a3a3a');x.fillStyle=lg;x.beginPath();x.ellipse(r(256+sx*105),r(250),r(82),r(150),sx*.08,0,7);x.fill()}
+  x.fillStyle='#c4c4c4';x.fillRect(r(236),r(60),r(40),r(400));
+  x.fillStyle='#b0b0b0';x.beginPath();x.ellipse(r(290),r(340),r(60),r(78),.3,0,7);x.fill();
+  x.filter='blur('+r(2)+'px)';x.strokeStyle='rgba(215,215,215,.55)';x.lineWidth=r(7);
+  for(let i=0;i<8;i++)for(const sx of[-1,1]){x.beginPath();x.ellipse(r(256),r(120+i*34),r(170-i*4),r(70),0,sx>0?.15:Math.PI-.15,sx>0?Math.PI*.55:Math.PI*.85,sx<0);x.stroke()}
+  x.lineWidth=r(9);for(const sx of[-1,1]){x.beginPath();x.moveTo(r(256+sx*20),r(95));x.quadraticCurveTo(r(256+sx*120),r(70),r(256+sx*190),r(115));x.stroke()}
+  x.filter='blur('+r(3)+'px)';x.fillStyle='rgba(190,190,190,.4)';
+  for(let i=0;i<4;i++){x.beginPath();x.arc(r(130+rnd()*60+(i%2)*190),r(170+rnd()*160),r(8+rnd()*8),0,7);x.fill()}
+  x.filter='none';
+  const d=x.getImageData(0,0,SZ,SZ),a=new Uint8Array(SZ*SZ);
+  for(let i=0;i<a.length;i++){const v=d.data[i*4]+(rnd()-.5)*(low?10:16);a[i]=Math.max(0,Math.min(255,low?85+v*.34:v))}
+  if(!low){let mn=255,mx=0;a.forEach(v=>{mn=Math.min(mn,v);mx=Math.max(mx,v)});for(let i=0;i<a.length;i++)a[i]=(a[i]-mn)*255/(mx-mn)}
+  return{d:a,w:SZ,h:SZ};
+}
+function loadFile(f,cb){
+  const im=new Image();im.onload=()=>{const sc=Math.min(1,512/Math.max(im.width,im.height)),w=Math.round(im.width*sc),h=Math.round(im.height*sc);
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);
+    const p=x.getImageData(0,0,w,h).data,a=new Uint8Array(w*h);
+    for(let i=0;i<a.length;i++)a[i]=Math.round(.299*p[i*4]+.587*p[i*4+1]+.114*p[i*4+2]);
+    cb({d:a,w,h});URL.revokeObjectURL(im.src)};
+  im.onerror=()=>toast('Could not read that file. Use a JPG or PNG image.');im.src=URL.createObjectURL(f);
+}
+
+/* algorithms */
+const hist=a=>{const h=new Float64Array(256);for(let i=0;i<a.length;i++)h[a[i]]++;return h};
+function cdfOf(h){const c=new Float64Array(256),n=h.reduce((p,q)=>p+q,0);let s=0;for(let i=0;i<256;i++){s+=h[i];c[i]=s/n}return c}
+function match(a,rf){const cs=cdfOf(hist(a)),cr=cdfOf(hist(rf)),m=new Uint8Array(256);let j=0;
+  for(let i=0;i<256;i++){while(j<255&&cr[j]<cs[i])j++;m[i]=j}
+  const o=new Uint8Array(a.length);for(let i=0;i<a.length;i++)o[i]=m[a[i]];return o}
+function clahe(a,w,h,clip,T){
+  const tw=w/T,th=h/T,L=[];
+  for(let ty=0;ty<T;ty++)for(let tx=0;tx<T;tx++){
+    const x0=Math.floor(tx*tw),x1=Math.floor((tx+1)*tw),y0=Math.floor(ty*th),y1=Math.floor((ty+1)*th),hs=new Float64Array(256);let n=0;
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){hs[a[y*w+x]]++;n++}
+    const lim=Math.max(1,clip*n/256);let ex=0;
+    for(let i=0;i<256;i++)if(hs[i]>lim){ex+=hs[i]-lim;hs[i]=lim}
+    const add=ex/256,lut=new Uint8Array(256);let c=0;
+    for(let i=0;i<256;i++){c+=hs[i]+add;lut[i]=Math.min(255,Math.round(255*c/n))}L.push(lut)}
+  const o=new Uint8Array(a.length),cl=v=>Math.max(0,Math.min(T-1,v));
+  for(let y=0;y<h;y++){const gy=y/th-.5,y0=Math.floor(gy),fy=gy-y0,ya=cl(y0),yb=cl(y0+1);
+    for(let x=0;x<w;x++){const gx=x/tw-.5,x0=Math.floor(gx),fx=gx-x0,xa=cl(x0),xb=cl(x0+1),v=a[y*w+x];
+      const t=L[ya*T+xa][v]*(1-fx)+L[ya*T+xb][v]*fx,b=L[yb*T+xa][v]*(1-fx)+L[yb*T+xb][v]*fx;o[y*w+x]=t*(1-fy)+b*fy}}
+  return o}
+function stats(a){const h=hist(a),n=a.length;let m=0,e=0;
+  for(let i=0;i<256;i++){m+=i*h[i]/n;if(h[i])e-=h[i]/n*Math.log2(h[i]/n)}
+  let v=0;for(let i=0;i<256;i++)v+=h[i]/n*(i-m)**2;return{mean:m,std:Math.sqrt(v),ent:e}}
+
+/* render */
+const defs=[['orig','Original'],['hm','Histogram matching'],['cl','CLAHE'],['both','HM + CLAHE (proposed)']];
+function paint(cv,a,w,h){cv.width=w;cv.height=h;const x=cv.getContext('2d'),id=x.createImageData(w,h);
+  for(let i=0;i<a.length;i++){id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=a[i];id.data[i*4+3]=255}x.putImageData(id,0,0)}
+function drawHist(cv,a){const x=cv.getContext('2d'),h=hist(a),W=cv.width=300,H=cv.height=64;
+  const mx=Math.max(...h.map(Math.sqrt));x.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--ac2');
+  for(let i=0;i<256;i++){const b=Math.sqrt(h[i])/mx*(H-4);x.fillRect(i*W/256,H-b,1.4,b)}}
+function buildCards(){
+  $('#resGrid').innerHTML=defs.map(([k,t])=>`<div class="res${k==='both'?' best':''}"><h3>${t}<button data-k="${k}">Download</button></h3><canvas class="im" id="c_${k}"></canvas><canvas class="hi" id="h_${k}"></canvas></div>`).join('');
+  document.querySelectorAll('.res h3 button').forEach(b=>b.onclick=()=>{const l=document.createElement('a');l.download='xray_'+b.dataset.k+'.png';l.href=$('#c_'+b.dataset.k).toDataURL();l.click();toast('Saved '+l.download)});
+  document.querySelectorAll('canvas.im').forEach(c=>c.onclick=()=>{const d=$('#dc');d.width=c.width;d.height=c.height;d.getContext('2d').drawImage(c,0,0);$('#dlg').showModal()});
+  $('#dlg').onclick=()=>$('#dlg').close();
+}
+function run(){
+  if(!src)return;const{d,w,h}=src;
+  out.orig=d;out.hm=match(d,ref.d);out.cl=clahe(d,w,h,+$('#clip').value,+$('#tiles').value);out.both=clahe(out.hm,w,h,+$('#clip').value,+$('#tiles').value);
+  for(const[k]of defs){paint($('#c_'+k),out[k],w,h);drawHist($('#h_'+k),out[k])}
+  const base=stats(d);
+  $('#mtab').innerHTML='<tr><th>Method</th><th>Contrast (σ)</th><th>Entropy (bits)</th><th>Mean</th></tr>'+defs.map(([k,t])=>{const s=stats(out[k]);
+    return`<tr><td>${t}</td><td class="${k!=='orig'&&s.std>base.std?'up':''}">${s.std.toFixed(1)}</td><td class="${k!=='orig'&&s.ent>base.ent?'up':''}">${s.ent.toFixed(2)}</td><td>${s.mean.toFixed(1)}</td></tr>`}).join('');
+  hero();
+}
+function hero(){
+  const{w,h}=src;document.querySelector('.cmp').style.aspectRatio=w+'/'+h;
+  paint($('#cA'),out.orig,w,h);paint($('#cB'),out[method],w,h);$('#capR').textContent='Enhanced: '+names[method];
+  const a=stats(out.orig),b=stats(out[method]),g=(b.std/a.std-1)*100,e=b.ent-a.ent;
+  $('#chips').innerHTML=`<div class="chip"><b>${g>=0?'+':''}${g.toFixed(0)}%</b><span>contrast gain</span></div><div class="chip"><b>${e>=0?'+':''}${e.toFixed(2)}</b><span>entropy (bits)</span></div><div class="chip"><b>${w}×${h}</b><span>image size</span></div>`;
+}
+
+/* ui */
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2200)}
+function dz(box,inp,cb){box.onclick=()=>inp.click();box.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}};
+  inp.onchange=()=>inp.files[0]&&cb(inp.files[0]);
+  box.ondragover=e=>{e.preventDefault();box.classList.add('on')};box.ondragleave=()=>box.classList.remove('on');
+  box.ondrop=e=>{e.preventDefault();box.classList.remove('on');e.dataTransfer.files[0]&&cb(e.dataTransfer.files[0])}}
+dz($('#drop'),$('#file'),f=>loadFile(f,im=>{src=im;run();toast('X-ray loaded');$('#drop b').textContent=f.name}));
+dz($('#dropRef'),$('#fileRef'),f=>loadFile(f,im=>{ref=im;run();toast('Reference updated');$('#dropRef b').textContent=f.name}));
+$('#heroUp').onclick=()=>$('#file').click();
+function setSliders(c,t){$('#clip').value=c;$('#tiles').value=t;$('#clipO').textContent=(+c).toFixed(1);$('#tilesO').textContent=t+' × '+t}
+['clip','tiles'].forEach(id=>$('#'+id).oninput=()=>{setSliders($('#clip').value,$('#tiles').value);cancelAnimationFrame(run.f);run.f=requestAnimationFrame(run)});
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{setSliders(b.dataset.c,b.dataset.t);run();toast(b.textContent+' preset applied')});
+const newDemo=()=>{src=synth(true,Math.floor(Math.random()*9000)+1);run()};
+$('#demo').onclick=newDemo;
+$('#reset').onclick=()=>{setSliders(3,8);ref=synth(false,7);$('#drop b').textContent='Drop X-ray or click to upload';$('#dropRef b').textContent='Reference image (optional)';newDemo();toast('Reset to defaults')};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{method=b.dataset.m;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));src&&hero()});
+$('.cmp input').oninput=e=>{const v=e.target.value;$('#cB').style.clipPath=`inset(0 0 0 ${v}%)`;$('.cmp .bar').style.left=v+'%'};
+$('#theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='light'?'dark':'light';run()};
+$('#menu').onclick=()=>$('#links').classList.toggle('open');
+$('#links').onclick=()=>$('#links').classList.remove('open');
+addEventListener('scroll',()=>{const d=document.documentElement,m=d.scrollHeight-innerHeight;$('#prog').style.width=(m>0?scrollY/m*100:0)+'%'},{passive:true});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)document.querySelectorAll('#links a').forEach(a=>a.classList.toggle('act',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
+document.querySelectorAll('section[id]').forEach(x=>io.observe(x));
+buildCards();ref=synth(false,7);newDemo();
+</script>
+</body>
+</html>
